@@ -231,7 +231,7 @@ fn insert(s: &mut Session, v: &Value) -> CmdResult {
 /// Clears any editing session, deletes the selection, creates an equation object (display on an
 /// empty line unless the request overrides it), optionally opens editing at the first
 /// placeholder, and reports a content change.
-fn insert_nodes_as_equation(s: &mut Session, nodes: Arg, v: &Value) -> CmdResult {
+pub(super) fn insert_nodes_as_equation(s: &mut Session, nodes: Arg, v: &Value) -> CmdResult {
     s.math = None;
     let props = s.typing_props();
     let at = delete_selection(s)?;

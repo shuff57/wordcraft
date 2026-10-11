@@ -282,7 +282,23 @@ fn insert_spike(s: &mut Session, _: &Value) -> CmdResult {
 fn paste(s: &mut Session, v: &Value) -> CmdResult {
     match super::paste::paste_content(s, v)? {
         super::paste::Pasted::Fragment(frag) => super::paste::insert(s, frag)?,
-        super::paste::Pasted::Text(text) => super::paste::insert_text(s, &text)?,
+        super::paste::Pasted::Text(text) => {
+            // Text that is exactly one equation (OMML, MathML or delimited LaTeX) pastes as an
+            // equation; one that cannot be read pastes as the text it is, with a note why.
+            match crate::equashion_bridge::clipboard_equation(&text) {
+                Some((format, Ok((math, display)))) => {
+                    let mut r = super::equation::insert_nodes_as_equation(s, math.nodes, &json!({"display": display, "edit": false}))?;
+                    if let Some(o) = r.as_object_mut() {
+                        o.insert("pasted".into(), json!("equation"));
+                        o.insert("format".into(), json!(format.name()));
+                    }
+                    return Ok(r);
+                }
+                Some((format, Err(why))) => s.status = format!("Pasted as text: the {} equation could not be read ({why}).", format.name()),
+                None => {}
+            }
+            super::paste::insert_text(s, &text)?
+        }
     }
     sel_result(s)
 }
