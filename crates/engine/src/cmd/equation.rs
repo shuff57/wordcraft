@@ -27,7 +27,7 @@ pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("insert.equation", "Equation", "Insert › Symbols", insert)
             .key("Alt+=")
-            .params(r#"{"linear"?: string, "latex"?: string, "builtin"?: "pythagoras|area|quadratic|binomial|expansion|euler|derivative|taylor|gaussian|fourier|trig1|trig2|normal|bayes", "display"?: bool, "edit"?: bool (default true)}"#),
+            .params(r#"{"linear"?: string, "latex"?: string, "omml"?: string (one m:oMath or m:oMathPara), "builtin"?: "pythagoras|area|quadratic|binomial|expansion|euler|derivative|taylor|gaussian|fourier|trig1|trig2|normal|bayes", "display"?: bool, "edit"?: bool (default true)}"#),
         CommandSpec::new("equation.edit", "Edit Equation", "Equation", edit)
             .pure()
             .when(near_equation)
@@ -35,7 +35,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("equation.exit", "Leave Equation", "Equation", exit).pure().when(editing).params(r#"{"before"?: bool}"#),
         CommandSpec::new("equation.type", "Type in Equation", "Equation", type_text).when(editing).params(r#"{"text": string}"#),
         CommandSpec::new("equation.insertStructure", "Insert Structure", "Equation › Structures", insert_structure)
-            .params(r#"{"id"?: string (see equation.gallery), "linear"?: string, "latex"?: string}"#),
+            .params(r#"{"id"?: string (see equation.gallery), "linear"?: string, "latex"?: string, "omml"?: string}"#),
         CommandSpec::new("equation.insertSymbol", "Insert Symbol", "Equation › Symbols", insert_symbol).params(r#"{"char": string}"#),
         CommandSpec::new("equation.move", "Move in Equation", "Equation", move_caret)
             .pure()
@@ -69,7 +69,9 @@ pub fn specs() -> Vec<CommandSpec> {
             .when(near_equation)
             .params(r#"{"jc": "centerGroup|center|left|right"}"#),
         CommandSpec::new("equation.number", "Equation Number", "Equation", number).when(near_equation).params(r#"{"value"?: bool}"#),
-        CommandSpec::new("equation.set", "Set Equation", "Equation", set).when(near_equation).params(r#"{"linear"?: string, "latex"?: string}"#),
+        CommandSpec::new("equation.set", "Set Equation", "Equation", set)
+            .when(near_equation)
+            .params(r#"{"linear"?: string, "latex"?: string, "omml"?: string (one m:oMath or m:oMathPara)}"#),
         CommandSpec::new("equation.get", "Equation Info", "Equation", get).pure().when(near_equation),
         CommandSpec::new("equation.gallery", "Equation Gallery", "Equation › Structures", gallery).pure(),
         CommandSpec::new("equation.structureActions", "Structure Actions", "Equation", structure_actions).pure().when(editing),
@@ -196,13 +198,17 @@ fn result(s: &Session) -> CmdResult {
     Ok(json!({"editing": true, "linear": linear, "display": display, "pos": serde_json::to_value(&m.pos).unwrap_or(Value::Null)}))
 }
 
-/// Nodes from `linear`, `latex` or a gallery `id` / `builtin` parameter.
+/// Nodes from `linear`, `latex`, `omml` (one `m:oMath` / `m:oMathPara`, as the equation editor
+/// and the clipboard give it) or a gallery `id` / `builtin` parameter.
 fn nodes_from(v: &Value) -> Option<Arg> {
     if let Some(id) = p::str(v, "id") {
         return crate::math_gallery::template(id).map(|t| t.nodes());
     }
     if let Some(b) = p::str(v, "builtin") {
         return crate::math_gallery::BUILT_INS.iter().find(|(id, _, _)| *id == b).map(|(_, _, lin)| parse_linear(lin));
+    }
+    if let Some(x) = p::str(v, "omml") {
+        return crate::equashion_bridge::omml_equation(x).map(|(m, _)| m.nodes);
     }
     if let Some(l) = p::str(v, "latex") {
         return Some(parse_latex(l));
@@ -215,6 +221,7 @@ fn insert(s: &mut Session, v: &Value) -> CmdResult {
     let nodes = match nodes_from(v) {
         Some(n) => n,
         None if p::str(v, "id").is_some() || p::str(v, "builtin").is_some() => return Err(CmdError::Params("unknown equation".into())),
+        None if p::str(v, "omml").is_some() => return Err(CmdError::Params("not an OMML equation".into())),
         // Selected text becomes the equation (Word converts it).
         None => parse_linear(selected.trim()),
     };
@@ -747,7 +754,7 @@ fn without_number(row: Arg) -> Arg {
 /// caret at the new end.
 fn set(s: &mut Session, v: &Value) -> CmdResult {
     let at = equation_at_caret(s).ok_or_else(|| CmdError::Disabled("no equation at the caret".into()))?;
-    let nodes = nodes_from(v).ok_or_else(|| CmdError::Params("give linear or latex".into()))?;
+    let nodes = nodes_from(v).ok_or_else(|| CmdError::Params("give linear, latex or omml (an OMML equation)".into()))?;
     let end = me::units(&nodes);
     let (_, effect) = with_eq(s, &at, |math, _| {
         math.nodes = nodes;

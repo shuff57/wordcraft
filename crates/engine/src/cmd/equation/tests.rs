@@ -90,6 +90,23 @@ fn numbering_conversion_and_display() {
 }
 
 #[test]
+fn omml_inserts_and_sets_equations() {
+    let mut s = session();
+    let frac = r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>"#;
+    s.run("insert.equation", &json!({"omml": frac})).unwrap();
+    assert_eq!(linear(&s), "a/b");
+    // The equation editor's result: what `equation.set` applies, one undo step.
+    let depth = s.undo_depth();
+    s.run("equation.set", &json!({"omml": "<m:oMath><m:rad><m:radPr><m:degHide m:val=\"1\"/></m:radPr><m:deg/><m:e><m:r><m:t>x</m:t></m:r></m:e></m:rad></m:oMath>"})).unwrap();
+    assert_eq!(linear(&s), "√x");
+    assert_eq!(s.undo_depth(), depth + 1);
+    // Not OMML: an error, nothing changes.
+    assert!(s.run("equation.set", &json!({"omml": "<p>no math</p>"})).is_err());
+    assert!(s.run("insert.equation", &json!({"omml": "<<<"})).is_err());
+    assert_eq!(linear(&s), "√x");
+}
+
+#[test]
 fn gallery_lists_everything() {
     let mut s = session();
     let g = s.run("equation.gallery", &json!({})).unwrap();
