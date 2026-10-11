@@ -214,6 +214,14 @@ impl WordApp {
         self.print_feedback();
     }
 
+    /// Another app has replaced the shared egui fonts and visuals (OfficeCraft hosts several in
+    /// one window): install this app's again before it draws its next frame.
+    pub fn context_changed(&mut self) {
+        self.styled = false;
+        self.applied_theme = None;
+        self.fonts_frames = 0;
+    }
+
     /// Per-frame logic before layout: control requests, screenshots, shortcuts, file drops.
     pub fn logic(&mut self, ctx: &egui::Context) {
         updates_ui::tick(self, ctx);
