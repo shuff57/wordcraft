@@ -38,7 +38,6 @@ pub mod crop;
 pub mod desktop_theme;
 pub mod dialogs;
 pub mod documents;
-pub mod equation_editor;
 pub mod equation_tab;
 /// The built-in file browser, for desktops without a system file dialog (#576).
 #[cfg(not(target_arch = "wasm32"))]
@@ -584,8 +583,6 @@ pub struct WordApp {
     pub(crate) smart_art_typing: Option<usize>,
     /// The tab shown before Outline view brought up the Outlining tab (restored when it closes).
     pub(crate) outline_prev_tab: Option<String>,
-    /// The equation editor (equaSHion's widget) while an equation is being edited.
-    pub(crate) equation: equation_editor::EquationHost,
     /// Zotero commands in flight (`ui.zotero.*`).
     pub zotero: zotero::ZoteroLink,
     /// The egui context, once the first frame has run (background work wakes the UI with it).
