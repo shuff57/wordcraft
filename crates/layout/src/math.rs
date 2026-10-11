@@ -347,6 +347,7 @@ fn via_equashion(math: &wordcraft_doc::math::Math, linear: &str, rc: &ResolvedCh
     let mut prims = Vec::new();
     equashion_layout::emit(&b, 0.0, 0.0, equashion_layout::Rgb::BLACK, &mut prims);
     let l = MathLayout {
+        size,
         width: b.width() as f32,
         ascent: b.ascent() as f32,
         descent: b.descent() as f32,

@@ -171,6 +171,9 @@ pub struct CanvasState {
     /// The frame drawn around the equation being edited, on screen (its options strip opens the
     /// equation's menu).
     pub eq_options: Option<EquationFrame>,
+    /// The equation being edited, as drawn this frame: screen x of its left edge, screen y of its
+    /// baseline and its font size in screen points (the equation editor overlays it).
+    pub equation_screen: Option<(f32, f32, f32)>,
     /// Screen rect of the selection's first line, for the floating mini toolbar.
     pub mini_anchor: Option<Rect>,
     /// The selection the mini toolbar was put away for by a click outside the document (the
@@ -386,6 +389,7 @@ impl Default for CanvasState {
             context_menu_from_keys: false,
             context_menu_at: None,
             eq_options: None,
+            equation_screen: None,
             mini_anchor: None,
             mini_dismissed: None,
             pasted: false,
@@ -1447,6 +1451,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
         // top left, an options strip at its right) and draw the caret inside it.
         let mut math_caret = false;
         app.canvas.eq_options = None;
+        app.canvas.equation_screen = None;
         if let Some(m) = app.session.math.clone()
             && let Some(bx) = layout.equation_box(&m.at, app.session.page_hint)
             && let Some(pr) = rects.get(bx.page)
@@ -1454,35 +1459,40 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
             math_caret = true;
             let (pi, ex, base, ml) = (bx.page, bx.x, bx.base, bx.math.clone());
             let s = geo.scale;
-            let frame = equation_frame(*pr, &bx, s);
-            // The argument the caret is in (a numerator, a radicand…) is shaded.
-            if !m.pos.path.is_empty()
-                && let Some((x0, x1, up, down)) = ml.arg_extent(&m.pos.path)
-            {
-                let arg = Rect::from_min_max(
-                    pos2(pr.min.x + (ex + x0) * s, pr.min.y + (base - up) * s),
-                    pos2(pr.min.x + (ex + x1) * s, pr.min.y + (base + down) * s),
-                );
-                painter.rect_filled(arg.expand(1.0), 0.0, Color32::from_black_alpha(26));
-            }
-            painter.rect_filled(frame.strip, 0.0, t.equation_box.gamma_multiply(0.35));
-            let (c, w) = (frame.strip.center(), frame.strip.width() * 0.3);
-            painter.add(egui::Shape::convex_polygon(
-                vec![pos2(c.x - w, c.y - w * 0.6), pos2(c.x + w, c.y - w * 0.6), pos2(c.x, c.y + w * 0.6)],
-                t.equation_box,
-                Stroke::NONE,
-            ));
-            painter.rect_stroke(frame.outline, 2.0, Stroke::new(1.0, t.equation_box), egui::StrokeKind::Inside);
-            painter.rect_filled(frame.grip, 1.0, Color32::WHITE);
-            painter.rect_stroke(frame.grip, 1.0, Stroke::new(1.0, t.equation_box), egui::StrokeKind::Inside);
-            for k in 0..3 {
-                painter.circle_filled(
-                    pos2(frame.grip.center().x, frame.grip.min.y + frame.grip.height() * (k as f32 + 1.0) / 4.0),
-                    0.9,
+            app.canvas.equation_screen = Some((pr.min.x + ex * s, pr.min.y + base * s, ml.size * s));
+            // The equation editor draws the caret over equaSHion's layout (which has no slots of the
+            // document tree) and shows no box: the frame is for the layout that has slots.
+            if !ml.slots.is_empty() {
+                let frame = equation_frame(*pr, &bx, s);
+                // The argument the caret is in (a numerator, a radicand…) is shaded.
+                if !m.pos.path.is_empty()
+                    && let Some((x0, x1, up, down)) = ml.arg_extent(&m.pos.path)
+                {
+                    let arg = Rect::from_min_max(
+                        pos2(pr.min.x + (ex + x0) * s, pr.min.y + (base - up) * s),
+                        pos2(pr.min.x + (ex + x1) * s, pr.min.y + (base + down) * s),
+                    );
+                    painter.rect_filled(arg.expand(1.0), 0.0, Color32::from_black_alpha(26));
+                }
+                painter.rect_filled(frame.strip, 0.0, t.equation_box.gamma_multiply(0.35));
+                let (c, w) = (frame.strip.center(), frame.strip.width() * 0.3);
+                painter.add(egui::Shape::convex_polygon(
+                    vec![pos2(c.x - w, c.y - w * 0.6), pos2(c.x + w, c.y - w * 0.6), pos2(c.x, c.y + w * 0.6)],
                     t.equation_box,
-                );
+                    Stroke::NONE,
+                ));
+                painter.rect_stroke(frame.outline, 2.0, Stroke::new(1.0, t.equation_box), egui::StrokeKind::Inside);
+                painter.rect_filled(frame.grip, 1.0, Color32::WHITE);
+                painter.rect_stroke(frame.grip, 1.0, Stroke::new(1.0, t.equation_box), egui::StrokeKind::Inside);
+                for k in 0..3 {
+                    painter.circle_filled(
+                        pos2(frame.grip.center().x, frame.grip.min.y + frame.grip.height() * (k as f32 + 1.0) / 4.0),
+                        0.9,
+                        t.equation_box,
+                    );
+                }
+                app.canvas.eq_options = Some(frame);
             }
-            app.canvas.eq_options = Some(frame);
             if let Some(slot) = ml.slot(&m.pos.path, m.pos.off) {
                 let x = (pr.min.x + (ex + slot.x) * s).round() + 0.5;
                 let y0 = pr.min.y + (base - slot.y - slot.a) * s;

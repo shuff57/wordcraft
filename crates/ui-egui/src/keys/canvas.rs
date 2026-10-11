@@ -282,14 +282,16 @@ fn paste_release(app: &mut WordApp, e: &egui::Event) -> bool {
     false
 }
 
-/// Editing an equation: text and editing keys go into it.
+/// Editing an equation: text and editing keys go into it (into the equation editor when it is
+/// open, which takes the keyboard back from the page).
 fn equation_event(app: &mut WordApp, ctx: &egui::Context, e: &egui::Event, b: &mut Batch) -> bool {
     if app.session.math.is_some() {
+        let in_place = !app.equation.is_open();
         match &e {
             egui::Event::Text(t) => {
                 let m = ctx.input(|i| i.modifiers);
                 let is_cmd = if cfg!(target_os = "macos") { m.command } else { (m.command || m.ctrl) && !m.alt };
-                if !is_cmd && !t.is_empty() && t.chars().all(|c| !c.is_control()) {
+                if in_place && !is_cmd && !t.is_empty() && t.chars().all(|c| !c.is_control()) {
                     let _ = app.run("equation.type", json!({"text": t}));
                 } else {
                     // Ignored text is not the replacement a deletion promised.
@@ -300,6 +302,9 @@ fn equation_event(app: &mut WordApp, ctx: &egui::Context, e: &egui::Event, b: &m
             egui::Event::Ime(egui::ImeEvent::Commit(text)) => {
                 app.canvas.ime_preedit.clear();
                 app.canvas.ime_preedit_range = None;
+                if !in_place {
+                    return true;
+                }
                 if !text.is_empty() {
                     if text.len() > MAX_IME_COMMIT_BYTES || text.chars().count() > wordcraft_engine::MAX_EQUATION_TYPE_CHARS {
                         // Refuse the whole commit (no prefix in either equation mode) and ask
@@ -356,6 +361,9 @@ fn equation_event(app: &mut WordApp, ctx: &egui::Context, e: &egui::Event, b: &m
                 return true;
             }
             egui::Event::Paste(t) => {
+                if !in_place {
+                    return true;
+                }
                 if app.run("equation.type", json!({"text": t})).is_err() {
                     app.canvas.ime_interrupt_now = true;
                 }

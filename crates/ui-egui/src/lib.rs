@@ -38,6 +38,7 @@ pub mod crop;
 pub mod desktop_theme;
 pub mod dialogs;
 pub mod documents;
+pub mod equation_editor;
 pub mod equation_tab;
 /// The built-in file browser, for desktops without a system file dialog (#576).
 #[cfg(not(target_arch = "wasm32"))]
@@ -574,6 +575,8 @@ pub struct WordApp {
     last_autosave: f64,
     /// The tab shown before the Equation tab came up (restored when editing ends).
     pub(crate) equation_prev_tab: Option<String>,
+    /// The equation editor (equaSHion's widget) while an equation is being edited.
+    pub(crate) equation: equation_editor::EquationHost,
     /// SmartArt Text Pane: the item last focused (Promote, Demote and Add Shape act on it) and
     /// the item being typed in (its keystrokes join one undo step).
     pub smart_art_item: Option<usize>,

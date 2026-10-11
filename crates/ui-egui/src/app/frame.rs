@@ -111,6 +111,8 @@ impl WordApp {
         if moved(self) {
             return;
         }
+        // Last: it follows whatever started or ended equation editing in this frame.
+        crate::equation_editor::show(self, ctx);
         self.refocus_after_chrome_click(ctx);
         if let Some(url) = self.canvas.open_url.take() {
             ctx.open_url(egui::OpenUrl::new_tab(url));

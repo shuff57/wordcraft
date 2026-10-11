@@ -131,6 +131,7 @@ impl WordApp {
             quit_requested: false,
             autosave: true,
             zotero: zotero::ZoteroLink::default(),
+            equation: Default::default(),
             ctx: None,
             ime_origin: false,
             read_aloud_error: None,

@@ -196,7 +196,10 @@ pub(super) fn equation_key(app: &mut WordApp, key: Key, m: Modifiers) -> bool {
         Key::Escape => ("equation.exit", json!({})),
         _ => return false,
     };
-    let _ = app.run(id, params);
+    // The equation editor has the equation: the key is its, not the page's.
+    if !app.equation.is_open() {
+        let _ = app.run(id, params);
+    }
     true
 }
 
