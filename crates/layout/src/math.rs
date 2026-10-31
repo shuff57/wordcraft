@@ -303,11 +303,21 @@ type EqKey = (String, bool, u32, bool, bool, u32);
 static EQ_CACHE: std::sync::Mutex<Option<std::collections::HashMap<EqKey, Arc<MathLayout>>>> = std::sync::Mutex::new(None);
 const EQ_CACHE_MAX: usize = 512;
 
+thread_local! {
+    static LEGACY_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Lay equations out with the engine that knows the document tree's caret slots instead of
+/// equaSHion's, on this thread (for tests of the page's own caret and input-method handling).
+pub fn legacy_layout_on_this_thread(on: bool) {
+    LEGACY_ONLY.with(|c| c.set(on));
+}
+
 /// Lay the equation out with equaSHion: the document's tree goes through OMML into equaSHion's,
 /// and its boxes come back as the same items the page draws. `None` for what the engine here
 /// keeps: numbered rows (`#`), an equation shown as linear text, and an empty one (its hint).
 fn via_equashion(math: &wordcraft_doc::math::Math, linear: &str, rc: &ResolvedChar, display: bool, avail: f32) -> Option<MathLayout> {
-    if math.linear {
+    if math.linear || LEGACY_ONLY.with(|c| c.get()) {
         return None;
     }
     let nodes: Arg = if math.nodes.is_empty() { parse_linear(linear) } else { math.nodes.clone() };

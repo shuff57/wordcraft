@@ -50,7 +50,7 @@ fn find<'a>(e: &'a El, name: &str) -> Option<&'a El> {
 /// text, used when `math` has no tree (as in the document writer).
 pub fn equation_to_omml(linear: &str, display: bool, math: &Math) -> String {
     let mut w = W::default();
-    crate::write::math::write_equation(&mut w, linear, display, math);
+    crate::write::math::write_equation(&mut w, linear, display, math, None);
     declare_ns(&w.s)
 }
 

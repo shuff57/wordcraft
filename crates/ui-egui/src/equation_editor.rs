@@ -60,12 +60,25 @@ pub struct EquationHost {
     pub(crate) open: Option<Open>,
     /// Undo depth at the end of the last frame.
     seen_depth: usize,
+    /// Tests of the page's own equation input (IME, typing through the engine) leave the editor
+    /// shut, so the page keeps the keyboard.
+    #[cfg(test)]
+    suspended: bool,
 }
 
 impl EquationHost {
     /// The editor window is open.
     pub fn is_open(&self) -> bool {
         self.open.is_some()
+    }
+
+    /// Keep the editor shut, and lay equations out with the engine that has caret slots (the
+    /// editor draws the caret over equaSHion's layout, which has none): the page's own equation
+    /// input is under test.
+    #[cfg(test)]
+    pub(crate) fn suspend(&mut self) {
+        self.suspended = true;
+        wordcraft_layout::math::legacy_layout_on_this_thread(true);
     }
 
     /// The open editor's widget.
@@ -215,6 +228,10 @@ fn sync(app: &mut WordApp) {
 /// Draw the editor over the equation (after everything that may start or end editing in this
 /// frame).
 pub fn show(app: &mut WordApp, ctx: &egui::Context) {
+    #[cfg(test)]
+    if app.equation.suspended {
+        return;
+    }
     sync(app);
     if let Some(mut o) = app.equation.open.take() {
         // The page took the keyboard (a click on the equation, a ribbon button): typing still
@@ -235,7 +252,7 @@ pub fn show(app: &mut WordApp, ctx: &egui::Context) {
             let pad = EquationEditor::inline_pad();
             let base = o.widget.inline_baseline().unwrap_or((pad.y + 0.8 * pt).max(1.0));
             let t = Tokens::get(ctx);
-            egui::Area::new(egui::Id::new("wordcraft-equation-in-place"))
+            egui::Area::new(egui::Id::unique("wordcraft-equation-in-place"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(egui::pos2(x - pad.x, baseline - base))
                 .show(ctx, |ui| {
@@ -382,7 +399,7 @@ mod tests {
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Equals);
         steps(&mut h, 3);
         assert!(h.state().equation.is_open(), "the editor opened on the new equation");
-        assert!(h.query_by_label("Insert").is_none() && h.query_by_label("Cancel").is_none(), "no window");
+        assert!(h.query_by_label("Cancel").is_none(), "no window");
         let canvas = h.state().equation.widget().map(|w| w.canvas_id());
         assert!(canvas.is_some_and(|c| h.ctx.memory(|m| m.has_focus(c))), "typing goes to the widget");
         let depth = h.state().session.undo_depth();

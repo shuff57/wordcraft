@@ -4150,6 +4150,7 @@ fn ime_generation_changes_on_document_replacement_but_not_on_caret_motion() {
 fn ime_equation_is_unavailable_with_a_stable_session_context() {
     use egui::ImeChangeCause;
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    app.equation.suspend();
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     assert!(app.session.math.is_some(), "the equation is being edited");
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -4186,6 +4187,7 @@ fn ime_transformed_equation_commits_are_other() {
     use egui::ImeChangeCause;
     for (typed, latex) in [("a/b ", "\\frac{a}{b}"), ("\\alpha ", "\\alpha")] {
         let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    app.equation.suspend();
         app.run("insert.equation", json!({})).unwrap();
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
             |ui, app: &mut WordApp| {
@@ -4241,6 +4243,7 @@ fn ime_literal_commit_after_autoformat_is_input_method() {
 fn exhausted_ime_revisions_never_certify_equation_or_wide_body_edits() {
     use egui::ImeChangeCause;
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    app.equation.suspend();
     app.run("insert.equation", json!({"linear": "x"})).unwrap();
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -4594,6 +4597,7 @@ fn ime_wide_unavailable_deletion_uses_engine_revisions() {
 fn ime_equation_delete_at_start_is_refused_without_a_receipt() {
     use egui::ImeChangeCause;
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    app.equation.suspend();
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     app.run("equation.move", json!({"dir": "home"})).unwrap();
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -4624,6 +4628,7 @@ fn ime_equation_delete_at_start_is_refused_without_a_receipt() {
 fn ime_equation_byte_delete_drops_only_its_immediate_replacement() {
     use egui::ImeChangeCause;
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    app.equation.suspend();
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -4686,6 +4691,7 @@ fn ime_equation_byte_delete_drops_only_its_immediate_replacement() {
 fn ime_equation_delete_is_one_input_method_change() {
     use egui::ImeChangeCause;
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    app.equation.suspend();
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -4712,6 +4718,7 @@ fn ime_equation_delete_is_one_input_method_change() {
 fn ime_equation_context_mixes_with_application_changes() {
     use egui::ImeChangeCause;
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    app.equation.suspend();
     app.run("insert.equation", json!({"linear": "x"})).unwrap();
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -4747,6 +4754,7 @@ fn ime_equation_context_mixes_with_application_changes() {
 #[test]
 fn ime_equation_replacement_starts_a_new_context() {
     let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    app.equation.suspend();
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
